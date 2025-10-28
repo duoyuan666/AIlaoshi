@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>早读/自习监测工具 - 高级版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        /* 模式选择界面 */
+        .mode-selection {
+            background: rgba(45, 45, 65, 0.95);
+            border-radius: 30px;
+            padding: 80px 60px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .mode-title {
+            color: white;
+            font-size: 48px;
+            font-weight: 300;
+            margin-bottom: 60px;
+            letter-spacing: 4px;
+        }
+
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .mode-btn {
+            background: #00B4D8;
+            color: white;
+            border: none;
+            padding: 28px 50px;
+            border-radius: 18px;
+            font-size: 28px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 180, 216, 0.4);
+            letter-spacing: 2px;
+        }
+
+        .mode-btn.advanced {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 40px rgba(0, 180, 216, 0.6);
+        }
+
+        .mode-btn.advanced:hover {
+            box-shadow: 0 15px 40px rgba(16, 185, 129, 0.6);
+        }
+
+        /* 高级设置弹窗 */
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .settings-modal.show {
+            display: block;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .modal-overlay.show {
+            display: block;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+        }
+
+        .setting-label {
+            display: block;
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: #00B4D8;
+        }
+
+        .visual-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .visual-option {
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 32px;
+        }
+
+        .visual-option:hover {
+            border-color: #00B4D8;
+            transform: translateY(-2px);
+        }
+
+        .visual-option.selected {
+            border-color: #00B4D8;
+            background: rgba(0, 180, 216, 0.1);
+        }
+
+        .visual-label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.confirm {
+            background: #10B981;
+            color: white;
+        }
+
+        .modal-btn.cancel {
+            background: #6B7280;
+            color: white;
+        }
+
+        /* 监测面板 */
+        .monitor-panel {
+            display: none;
+            background: rgba(240, 253, 244, 0.98);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .monitor-panel.active {
+            display: block;
+        }
+
+        .control-bar {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .control-btn.stop {
+            background: #EF4444;
+            color: white;
+        }
+
+        .control-btn.settings {
+            background: #10B981;
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* 可视化画布 */
+        .visualization-area {
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(180deg, #D1FAE5 0%, #A7F3D0 100%);
+            border-radius: 24px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 树木可视化 */
+        .tree-visual {
+            display: none;
+        }
+
+        .tree-visual.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tree-crown {
+            width: 150px;
+            height: 150px;
+            background: #10B981;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: relative;
+            transition: all 0.3s ease;
+            border: 4px solid #047857;
+        }
+
+        .tree-trunk {
+            width: 40px;
+            height: 80px;
+            background: #92400E;
+            border-radius: 4px;
+            margin-top: -10px;
+        }
+
+        /* 水波纹可视化 */
+        .wave-visual {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(180deg, #DBEAFE 0%, #BFDBFE 100%);
+        }
+
+        .wave-visual.active {
+            display: block;
+        }
+
+        .wave-center {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #3B82F6, #2563EB);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.6);
+            z-index: 10;
+        }
+
+        .wave-circle {
+            position: absolute;
+            border: 4px solid rgba(59, 130, 246, 0.8);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .wave-circle:nth-child(2) {
+            animation: wave-pulse 2s ease-out infinite;
+        }
+
+        .wave-circle:nth-child(3) {
+            animation: wave-pulse 2s ease-out infinite 0.4s;
+            border-color: rgba(96, 165, 250, 0.6);
+        }
+
+        .wave-circle:nth-child(4) {
+            animation: wave-pulse 2s ease-out infinite 0.8s;
+            border-color: rgba(147, 197, 253, 0.4);
+        }
+
+        .wave-circle:nth-child(5) {
+            animation: wave-pulse 2s ease-out infinite 1.2s;
+            border-color: rgba(191, 219, 254, 0.3);
+        }
+
+        @keyframes wave-pulse {
+            0% {
+                width: 80px;
+                height: 80px;
+                opacity: 1;
+            }
+            100% {
+                width: 500px;
+                height: 500px;
+                opacity: 0;
+            }
+        }
+
+        /* 火焰可视化 */
+        .flame-visual {
+            display: none;
+        }
+
+        .flame-visual.active {
+            display: block;
+        }
+
+        .flame {
+            width: 100px;
+            height: 150px;
+            background: linear-gradient(to top, #EF4444, #F59E0B, #FCD34D);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: relative;
+            animation: flame-flicker 0.3s ease-in-out infinite alternate;
+            box-shadow: 0 0 60px rgba(239, 68, 68, 0.8);
+        }
+
+        @keyframes flame-flicker {
+            0% {
+                transform: scale(1) translateY(0);
+            }
+            100% {
+                transform: scale(1.05) translateY(-5px);
+            }
+        }
+
+        /* 心跳可视化 */
+        .heart-visual {
+            display: none;
+        }
+
+        .heart-visual.active {
+            display: block;
+        }
+
+        .heart {
+            width: 150px;
+            height: 150px;
+            position: relative;
+        }
+
+        .heart::before,
+        .heart::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 75px;
+            height: 120px;
+            border-radius: 75px 75px 0 0;
+            background: #EF4444;
+        }
+
+        .heart::before {
+            left: 75px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+
+        .heart::after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+
+        /* 星星可视化 */
+        .star-visual {
+            display: none;
+        }
+
+        .star-visual.active {
+            display: block;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .star {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FCD34D;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #FCD34D;
+            animation: twinkle 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* 花朵可视化 */
+        .flower-visual {
+            display: none;
+        }
+
+        .flower-visual.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .flower-petals {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .petal {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            background: #EC4899;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: 50%;
+            left: 50%;
+            transform-origin: center;
+            opacity: 0.8;
+        }
+
+        .flower-center {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #FCD34D;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .flower-stem {
+            width: 12px;
+            height: 100px;
+            background: #10B981;
+            border-radius: 6px;
+        }
+
+        /* 进度条 */
+        .progress-section {
+            margin-bottom: 25px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 20px;
+            background: #E5E7EB;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .status-info {
+            text-align: center;
+            font-size: 22px;
+            color: #374151;
+            font-weight: 600;
+        }
+
+        .volume-info {
+            color: #00D4FF;
+            font-size: 28px;
+        }
+
+        /* 返回按钮 */
+        .back-button {
+            background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            border-radius: 16px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+            display: block;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+        }
+
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(139, 92, 246, 0.6);
+        }
+
+        .permission-notice {
+            background: rgba(255, 193, 7, 0.15);
+            border: 2px solid #FFC107;
+            color: #FFF8E1;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .permission-notice.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .mode-selection {
+                padding: 50px 30px;
+            }
+
+            .mode-title {
+                font-size: 32px;
+            }
+
+            .visual-selector {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .visualization-area {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 模式选择界面 -->
+        <div class="mode-selection" id="modeSelection">
+            <h1 class="mode-title">请选择模式</h1>
+            <div class="mode-buttons">
+                <button class="mode-btn" onclick="startMode('reading')">早读模式</button>
+                <button class="mode-btn" onclick="startMode('study')">自习模式</button>
+                <button class="mode-btn advanced" onclick="showAdvancedSettings()">🎯 高级模式</button>
+            </div>
+        </div>
+
+        <!-- 高级设置弹窗 -->
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="settings-modal" id="settingsModal">
+            <h2 class="modal-title">高级设置</h2>
+            
+            <div class="setting-group">
+                <label class="setting-label">目标分贝 (dB)</label>
+                <input type="number" class="setting-input" id="targetDb" value="400" min="0" max="1000">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">目标时间 (分钟)</label>
+                <input type="number" class="setting-input" id="targetTime" value="5" min="1" max="120">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">可视化效果</label>
+                <div class="visual-selector">
+                    <div class="visual-option selected" data-visual="tree">
+                        🌳<span class="visual-label">树木</span>
+                    </div>
+                    <div class="visual-option" data-visual="wave">
+                        🌊<span class="visual-label">水波</span>
+                    </div>
+                    <div class="visual-option" data-visual="flame">
+                        🔥<span class="visual-label">火焰</span>
+                    </div>
+                    <div class="visual-option" data-visual="heart">
+                        ❤️<span class="visual-label">心跳</span>
+                    </div>
+                    <div class="visual-option" data-visual="star">
+                        ⭐<span class="visual-label">星空</span>
+                    </div>
+                    <div class="visual-option" data-visual="flower">
+                        🌸<span class="visual-label">花朵</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeSettings()">取消</button>
+                <button class="modal-btn confirm" onclick="startAdvancedMode()">开始</button>
+            </div>
+        </div>
+
+        <!-- 监测面板 -->
+        <div class="monitor-panel" id="monitorPanel">
+            <div class="control-bar">
+                <button class="control-btn stop" onclick="stopMonitoring()" title="停止">⏹</button>
+                <button class="control-btn settings" onclick="showAdvancedSettings()" title="设置">⚙️</button>
+            </div>
+
+            <div class="permission-notice" id="permissionNotice">
+                <strong>⚠️ 需要麦克风权限</strong><br>
+                请允许浏览器访问麦克风以开始监测
+            </div>
+
+            <!-- 可视化区域 -->
+            <div class="visualization-area" id="visualArea">
+                <!-- 树木 -->
+                <div class="tree-visual" id="treeVisual">
+                    <div class="tree-crown" id="treeCrown"></div>
+                    <div class="tree-trunk"></div>
+                </div>
+
+                <!-- 水波 -->
+                <div class="wave-visual" id="waveVisual">
+                    <div class="wave-center"></div>
+                    <div class="wave-circle"></div>
+                    <div class="wave-circle"></div>
+                    <div class="wave-circle"></div>
+                    <div class="wave-circle"></div>
+                </div>
+
+                <!-- 火焰 -->
+                <div class="flame-visual" id="flameVisual">
+                    <div class="flame" id="flame"></div>
+                </div>
+
+                <!-- 心跳 -->
+                <div class="heart-visual" id="heartVisual">
+                    <div class="heart" id="heart"></div>
+                </div>
+
+                <!-- 星空 -->
+                <div class="star-visual" id="starVisual"></div>
+
+                <!-- 花朵 -->
+                <div class="flower-visual" id="flowerVisual">
+                    <div class="flower-petals" id="flowerPetals">
+                        <div class="flower-center"></div>
+                    </div>
+                    <div class="flower-stem"></div>
+                </div>
+            </div>
+
+            <!-- 进度信息 -->
+            <div class="progress-section">
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="status-info">
+                    <span id="statusMessage">大声一点！</span> 
+                    当前音量: <span class="volume-info" id="volumeValue">0 dB</span>
+                </div>
+            </div>
+
+            <button class="back-button" onclick="returnToMenu()">返回选择模式</button>
+        </div>
+    </div>
+
+    <script>
+        let audioContext, analyser, microphone, javascriptNode;
+        let currentMode = null;
+        let isMonitoring = false;
+        let selectedVisual = 'tree';
+        let targetDb = 400;
+        let targetTime = 5;
+        let startTime;
+        let stars = [];
+
+        // 显示高级设置
+        function showAdvancedSettings() {
+            document.getElementById('modalOverlay').classList.add('show');
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        // 关闭设置
+        function closeSettings() {
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        // 可视化选择
+        document.querySelectorAll('.visual-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.visual-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedVisual = this.dataset.visual;
+            });
+        });
+
+        // 初始化音频
+        async function initAudio() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    } 
+                });
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                javascriptNode = audioContext.createScriptProcessor(2048, 1, 1);
+
+                analyser.smoothingTimeConstant = 0.3;
+                analyser.fftSize = 2048;
+
+                microphone.connect(analyser);
+                analyser.connect(javascriptNode);
+                javascriptNode.connect(audioContext.destination);
+
+                javascriptNode.onaudioprocess = function() {
+                    if (isMonitoring) {
+                        updateVisualization();
+                    }
+                };
+
+                return true;
+            } catch (error) {
+                console.error('麦克风访问失败:', error);
+                document.getElementById('permissionNotice').classList.add('show');
+                return false;
+            }
+        }
+
+        // 获取音量
+        function getVolume() {
+            const array = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(array);
+            
+            let sum = 0;
+            for (let i = 0; i < array.length; i++) {
+                sum += array[i];
+            }
+            const average = sum / array.length;
+            return Math.round((average / 255) * 1000);
+        }
+
+        // 更新可视化
+        function updateVisualization() {
+            const volume = getVolume();
+            document.getElementById('volumeValue').textContent = volume + ' dB';
+
+            // 更新状态消息
+            const statusMsg = document.getElementById('statusMessage');
+            if (volume >= targetDb) {
+                statusMsg.textContent = '很好！保持住！';
+            } else if (volume >= targetDb * 0.7) {
+                statusMsg.textContent = '再大声一点！';
+            } else {
+                statusMsg.textContent = '大声一点！';
+            }
+
+            // 更新进度
+            const elapsed = (Date.now() - startTime) / 1000 / 60;
+            const progress = Math.min((elapsed / targetTime) * 100, 100);
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // 更新可视化效果
+            const scale = Math.min(volume / targetDb, 2);
+            
+            switch(selectedVisual) {
+                case 'tree':
+                    const crown = document.getElementById('treeCrown');
+                    const size = 150 + (scale * 100);
+                    crown.style.width = size + 'px';
+                    crown.style.height = size + 'px';
+                    break;
+                    
+                case 'wave':
+                    const waveCenter = document.querySelector('.wave-center');
+                    const waveSize = 80 + (scale * 60);
+                    if (waveCenter) {
+                        waveCenter.style.width = waveSize + 'px';
+                        waveCenter.style.height = waveSize + 'px';
+                        waveCenter.style.boxShadow = `0 0 ${40 + scale * 40}px rgba(59, 130, 246, ${0.6 + scale * 0.3})`;
+                    }
+                    break;
+                    
+                case 'flame':
+                    const flame = document.getElementById('flame');
+                    const flameHeight = 150 + (scale * 50);
+                    flame.style.height = flameHeight + 'px';
+                    break;
+                    
+                case 'heart':
+                    const heart = document.getElementById('heart');
+                    const heartScale = 1 + (scale * 0.3);
+                    heart.style.transform = `scale(${heartScale})`;
+                    break;
+                    
+                case 'star':
+                    updateStars(scale);
+                    break;
+                    
+                case 'flower':
+                    const petals = document.getElementById('flowerPetals');
+                    const flowerScale = 1 + (scale * 0.5);
+                    petals.style.transform = `scale(${flowerScale})`;
+                    break;
+            }
+
+            if (progress >= 100) {
+                setTimeout(() => {
+                    alert('🎉 恭喜！你已完成目标！');
+                    stopMonitoring();
+                }, 100);
+            }
+        }
+
+        // 初始化星星
+        function initStars() {
+            const starVisual = document.getElementById('starVisual');
+            starVisual.innerHTML = '';
+            stars = [];
+            
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                starVisual.appendChild(star);
+                stars.push(star);
+            }
+        }
+
+        // 更新星星
+        function updateStars(scale) {
+            stars.forEach(star => {
+                const size = 2 + (scale * 4);
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+            });
+        }
+
+        // 初始化花瓣
+        function initFlower() {
+            const petalsContainer = document.getElementById('flowerPetals');
+            const existingPetals = petalsContainer.querySelectorAll('.petal');
+            existingPetals.forEach(p => p.remove());
+            
+            for (let i = 0; i < 8; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'petal';
+                const angle = (360 / 8) * i;
+                petal.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translateY(-60px)`;
+                petalsContainer.appendChild(petal);
+            }
+        }
+
+        // 开始基础模式
+        async function startMode(mode) {
+            currentMode = mode;
+            selectedVisual = 'tree';
+            targetDb = mode === 'reading' ? 400 : 300;
+            targetTime = 5;
+            
+            await startMonitoring();
+        }
+
+        // 开始高级模式
+        async function startAdvancedMode() {
+            targetDb = parseInt(document.getElementById('targetDb').value);
+            targetTime = parseInt(document.getElementById('targetTime').value);
+            currentMode = 'advanced';
+            
+            closeSettings();
+            await startMonitoring();
+        }
+
+        // 开始监测
+        async function startMonitoring() {
+            document.getElementById('modeSelection').style.display = 'none';
+            document.getElementById('monitorPanel').classList.add('active');
+
+            // 激活选中的可视化
+            document.querySelectorAll('[id$="Visual"]').forEach(v => v.classList.remove('active'));
+            document.getElementById(selectedVisual + 'Visual').classList.add('active');
+
+            if (selectedVisual === 'star') initStars();
+            if (selectedVisual === 'flower') initFlower();
+
+            const success = await initAudio();
+            if (success) {
+                isMonitoring = true;
+                startTime = Date.now();
+                document.getElementById('permissionNotice').classList.remove('show');
+            }
+        }
+
+        // 停止监测
+        function stopMonitoring() {
+            isMonitoring = false;
+            if (microphone) {
+                microphone.mediaStream.getTracks().forEach(track => track.stop());
+            }
+            if (audioContext) {
+                audioContext.close();
+            }
+            returnToMenu();
+        }
+
+        // 返回菜单
+        function returnToMenu() {
+            if (isMonitoring) {
+                if (microphone) {
+                    microphone.mediaStream.getTracks().forEach(track => track.stop());
+                }
+                if (audioContext) {
+                    audioContext.close();
+                }
+            }
+            isMonitoring = false;
+            document.getElementById('monitorPanel').classList.remove('active');
+            document.getElementById('modeSelection').style.display = 'block';
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        // 点击遮罩层关闭
+        document.getElementById('modalOverlay').addEventListener('click', closeSettings);
+    </script>
+</body>
+</html>
